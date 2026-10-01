@@ -18,7 +18,16 @@ export const AppContextProvider = ({ children }) => {
     const [cartItems, setcartItems] = useState({})
     const [searchQuery, setSearchQuery] = useState('')
     const [loading, setLoading] = useState(true)
+    const [isColdStart, setIsColdStart] = useState(false)
 
+    // Immediate lightweight backend ping to initiate cold-start wake-up early
+    const pingBackend = async () => {
+        try {
+            await api.get('/health');
+        } catch (err) {
+            console.log('[Server Warmup] Ping sent to wake server:', err.message);
+        }
+    };
 
     // fetch products from API
     const fetchProducts = async () => {
@@ -107,8 +116,18 @@ export const AppContextProvider = ({ children }) => {
 
 
     useEffect(() => {
-        fetchProducts()
-        fetchCategories()
+        // Trigger server warmup ping immediately
+        pingBackend();
+
+        // If loading takes longer than 2 seconds, indicate cold start to the user
+        const coldTimer = setTimeout(() => {
+            setIsColdStart(true);
+        }, 2000);
+
+        Promise.all([fetchProducts(), fetchCategories()]).finally(() => {
+            clearTimeout(coldTimer);
+            setIsColdStart(false);
+        });
 
         // Check for stored user
         const storedUser = localStorage.getItem('user');
@@ -138,6 +157,7 @@ export const AppContextProvider = ({ children }) => {
         getCartCount,
         getCartAmount,
         loading,
+        isColdStart,
         fetchProducts,
         fetchCategories,
         setcartItems
@@ -154,6 +174,7 @@ export const useAppContext = () => {
     return useContext(AppContext)
 
 }
+
 
 
 

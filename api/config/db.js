@@ -21,8 +21,12 @@ const connectDB = async () => {
 
     if (!cached.promise) {
         const opts = {
-            bufferCommands: false,
+            bufferCommands: true,
+            maxPoolSize: 10,
+            minPoolSize: 1,
+            maxIdleTimeMS: 60000,
             serverSelectionTimeoutMS: 10000,
+            connectTimeoutMS: 10000,
         };
 
         cached.promise = mongoose.connect(process.env.MONGODB_URI, opts).then((mongooseInstance) => {
@@ -42,5 +46,13 @@ const connectDB = async () => {
     return cached.conn;
 };
 
+// Eagerly start database connection in the background at app startup
+if (process.env.MONGODB_URI) {
+    connectDB().catch((err) => {
+        console.warn('Initial background MongoDB connection warning:', err.message);
+    });
+}
+
 export default connectDB;
+
 

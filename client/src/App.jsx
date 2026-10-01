@@ -6,6 +6,7 @@ import { Toaster } from 'react-hot-toast'
 import Footer from './components/Footer'
 import { useAppContext } from './context/AppContext'
 import Login from './components/Login'
+import ServerWarmupNotice from './components/ServerWarmupNotice'
 import AllProducts from './pages/AllProducts'
 import ProductCategory from './pages/ProductCategory'
 import ProductDetails from './pages/ProductDetails'
@@ -24,10 +25,11 @@ const App = () => {
 
   const isSellerPath = useLocation().pathname.includes("seller");
   const isAdminPath = useLocation().pathname.includes("admin");
-  const { showUserLogin } = useAppContext()
+  const { showUserLogin, isColdStart } = useAppContext()
 
   return (
     <div>
+      <ServerWarmupNotice isVisible={isColdStart} />
 
       {(isSellerPath || isAdminPath) ? null : <Navbar />}
       {showUserLogin ? <Login /> : null}
@@ -61,3 +63,4 @@ const App = () => {
 }
 
 export default App
+
